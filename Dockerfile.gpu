@@ -1,0 +1,27 @@
+# Dockerfile.gpu
+# Uses an official PyTorch CUDA runtime image (includes torch w/ CUDA)
+FROM pytorch/pytorch:2.3.1-cuda12.1-cudnn8-runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    NLTK_DATA=/usr/local/nltk_data \
+    HF_HOME=/root/.cache/huggingface
+
+WORKDIR /app
+
+# Install project deps (torch already included)
+COPY requirements.txt /app/
+# Install everything except torch to avoid downgrading GPU build
+# (torch already in base image)
+RUN pip install --upgrade pip \
+    && pip install --no-deps -r requirements.txt \
+    && pip install --upgrade transformers flask flask-cors gunicorn
+
+COPY scripts/ /app/scripts/
+COPY app.py /app/app.py
+
+RUN python scripts/bootstrap_nltk.py
+
+EXPOSE 5000
+CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "app:app", "--timeout", "120"]

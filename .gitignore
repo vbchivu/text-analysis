@@ -1,0 +1,8 @@
+.env
+env/
+__pycache__/
+.cache/
+nltk_data/
+*.pyc
+_old/
+.pytest_cache

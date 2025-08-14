@@ -1,0 +1,28 @@
+# Dockerfile.cpu
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    NLTK_DATA=/usr/local/nltk_data \
+    HF_HOME=/root/.cache/huggingface
+
+# System deps that help tokenizers / wheels
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential curl ca-certificates git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt /app/
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+# App + scripts
+COPY scripts/ /app/scripts/
+COPY app.py /app/app.py
+
+# Pre-fetch NLTK data so the container runs offline
+RUN python scripts/bootstrap_nltk.py
+
+EXPOSE 5000
+# Use gunicorn in containers
+CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "app:app", "--timeout", "120"]

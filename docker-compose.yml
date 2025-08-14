@@ -1,0 +1,36 @@
+version: "3.9"
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    image: sentiment-app:cpu
+    environment:
+      - PORT=5000
+      - CORS_ORIGINS=*
+      - NLTK_DATA=/usr/local/nltk_data
+    ports:
+      - "5000:5000"
+    profiles: ["cpu"]
+
+  app-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    image: sentiment-app:gpu
+    environment:
+      - PORT=5000
+      - CORS_ORIGINS=*
+      - NLTK_DATA=/usr/local/nltk_data
+      - NVIDIA_VISIBLE_DEVICES=all
+    ports:
+      - "5000:5000"
+    # Compose device requests for GPUs (works in Compose v2+)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: ["gpu"]
+    profiles: ["gpu"]
